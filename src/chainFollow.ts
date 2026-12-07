@@ -179,7 +179,7 @@ export async function collectTreeEvents(
       before = s.signature;
       if (s.err) continue;
       if (++fetched > maxTx) return null;
-      const tx = (await rpc("getTransaction", [s.signature, { maxSupportedTransactionVersion: 0, commitment: "confirmed" }])) as RpcTx | null;
+      const tx = (await rpc("getTransaction", [s.signature, { maxSupportedTransactionVersion: 1, commitment: "confirmed" }])) as RpcTx | null;
       if (!tx) return null; // pruned or not yet available: don't guess
       for (const ev of decodeTreeEvents(tx, tree, s.signature)) {
         if (ev.seq > target.seq) continue;

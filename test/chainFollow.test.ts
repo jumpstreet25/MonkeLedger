@@ -119,6 +119,17 @@ describe("collectTreeEvents", () => {
     const r = await chain.collectTreeEvents(fakeRpc(sc.txs), TREE, { seq: 100, root: sc.baseRoot }, { seq: sc.live.seq });
     expect(r?.events.map((e) => e.seq)).toEqual([101, 102, 103]);
   });
+  test("v1 transactions are read, not a stall (asks for version 1)", async () => {
+    // Real RPC: asking for version 0 fails on a v1 transaction with -32015 (solana.com versioned-transactions).
+    const sc = scenario();
+    const base = fakeRpc(sc.txs.map((t, i) => (i === 1 ? { ...t, tx: { ...t.tx, version: 1 } } : t)));
+    const v1Rpc = async (method: string, params: any[]) => {
+      if (method === "getTransaction" && !(params[1]?.maxSupportedTransactionVersion >= 1)) throw new Error("-32015 Transaction version (1) is not supported");
+      return base(method, params);
+    };
+    const r = await chain.collectTreeEvents(v1Rpc, TREE, { seq: 100, root: sc.baseRoot }, { seq: sc.live.seq });
+    expect(r?.events.map((e) => e.seq)).toEqual([101, 102, 103]);
+  });
   test("bootstraps an unknown seq from the root it produced", async () => {
     const sc = scenario();
     const midRoot = chain.decodeTreeEvents(sc.txs[0].tx, TREE)[0].root.toString("hex");
